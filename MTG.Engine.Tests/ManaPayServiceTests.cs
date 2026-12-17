@@ -99,9 +99,9 @@ public class ManaPayServiceTests
     {
         for (int i = 0; i < amount; i++)
         {
-            var mu = ManaUnit.CreateFixed(mt);
-            mu.IsSuccess.Should().BeTrue();
-            pool.AddMana(mu.Value);
+            var mu = ManaUnit.Fixed(mt);
+            mu.Should().NotBeNull();
+            pool.AddMana(mu);
         }
     }
 }

@@ -63,12 +63,16 @@ public class CommanderPlayer
     }
 
     public static async Task<Result<CommanderPlayer>> Create(
-        string name, int life, CommanderPrecon cp, IPlayerInputProvider pip, Cheats c)
+            string name, int life, CommanderPrecon cp, IPlayerInputProvider pip, Cheats c)
     {
         if (string.IsNullOrWhiteSpace(name) || life < 1 || pip is null)
             return Result<CommanderPlayer>.Failure("Commander Player Params can't be null or empty!");
 
-        var deck = await DeckCreator.CreateCommanderPrecon(cp);
+        var deckCreatorResult = DeckCreator.Create();
+        if (deckCreatorResult.IsFailure)
+            return deckCreatorResult.ToFailure<CommanderPlayer>();
+
+        var deck = await deckCreatorResult.Value.CreateCommanderPrecon(cp);
         if (deck.IsFailure)
             return deck.ToFailure<CommanderPlayer>();
 

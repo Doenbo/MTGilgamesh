@@ -29,14 +29,13 @@ public class ManaPayService : IManaPayService
             return Result<ManaPool>.Failure($"Not enough total mana! Required: {cmc.Value}, Available: {pool.TotalMana}");
 
         var tempPool = pool.Clone();
-        if (tempPool.IsFailure) return tempPool.ToFailure<ManaPool>();
 
         foreach (var symbol in cost.Symbols.Where(s => !s.IsGenericOnly).ToList())
         {
             bool paid = false;
             foreach (var color in symbol.AcceptedColors.ToList())
             {
-                if (tempPool.Value.TryDeduct(color))
+                if (tempPool.TryDeduct(color))
                 {
                     paid = true;
                     break;
@@ -50,10 +49,10 @@ public class ManaPayService : IManaPayService
         int genericAmount = cost.Symbols.Where(s => s.IsGenericOnly).Sum(s => s.GenericCost);
         if (genericAmount > 0)
         {
-            if (!tempPool.Value.TryDeductGeneric(genericAmount))
+            if (!tempPool.TryDeductGeneric(genericAmount))
                 return Result<ManaPool>.Failure("Not enough mana left to pay generic costs.");
         }
 
-        return Result<ManaPool>.Success(tempPool.Value);
+        return Result<ManaPool>.Success(tempPool);
     }
 }

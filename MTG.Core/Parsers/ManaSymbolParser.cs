@@ -1,7 +1,7 @@
 ﻿using MTG.Core.Enums;
 using MTG.Core.Helper;
 
-namespace MTG.Core.OracleTextParsers;
+namespace MTG.Core.Parsers;
 
 public interface IManaSymbolParser
 {

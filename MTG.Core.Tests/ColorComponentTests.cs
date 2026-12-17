@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
 using MTG.Core.Components;
 using MTG.Core.Enums;
-using MTG.Core.OracleTextParsers;
+using MTG.Core.Parsers;
 
 namespace MTG.Core.Tests;
 

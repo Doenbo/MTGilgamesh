@@ -1,6 +1,6 @@
 ﻿using FluentAssertions;
 using MTG.Core.Abilities;
-using MTG.Core.Components.OracleText;
+using MTG.Core.Components.Logic;
 using MTG.Core.Enums;
 
 namespace MTG.Core.Tests;
@@ -8,29 +8,25 @@ namespace MTG.Core.Tests;
 public class ProduceManaComponentTests
 {
     [Fact]
-    public void Create_WithValidUnits_ReturnsSuccess()
+    public void Create_WithValidUnits_SetsPropertiesCorrectly()
     {
-        var fmana = ManaUnit.CreateFixed(ManaType.White);
-        fmana.IsSuccess.Should().BeTrue(fmana.Error);
+        var units = new List<ManaUnit> { ManaUnit.Fixed(ManaType.White) };
 
-        var units = new List<ManaUnit> { fmana.Value };
+        var component = new ProduceManaComponent(units, RequiresTap: true);
 
-        var result = ProduceManaComponent.Create(units, requiresTap: true);
-        result.IsSuccess.Should().BeTrue(result.Error);
-        result.Value.Should().NotBeNull();
-        result.Value.RequiresTap.Should().BeTrue();
-        result.Value.ManaUnits.Should().ContainSingle();
-        result.Value.ManaUnits[0].ManaFixed.Should().Be(ManaType.White);
+        component.RequiresTap.Should().BeTrue();
+        component.ManaUnits.Should().ContainSingle();
+
+        var fixedUnit = component.ManaUnits[0].Should().BeOfType<FixedManaUnit>().Subject;
+        fixedUnit.ManaFixed.Should().Be(ManaType.White);
     }
 
     [Fact]
-    public void Create_WithEmptyUnits_ReturnsFailure()
+    public void DefaultRequiresTap_IsTrue()
     {
-        var emptyUnits = Enumerable.Empty<ManaUnit>();
+        var component = new ProduceManaComponent([ManaUnit.Fixed(ManaType.Green)]);
 
-        var result = ProduceManaComponent.Create(emptyUnits, requiresTap: true);
-
-        result.IsFailure.Should().BeTrue();
-        string.IsNullOrWhiteSpace(result.Error).Should().BeFalse();
+        component.RequiresTap.Should().BeTrue();
+        component.ManaUnits.Should().ContainSingle();
     }
 }

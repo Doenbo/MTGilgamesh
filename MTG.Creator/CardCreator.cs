@@ -1,5 +1,7 @@
-﻿using MTG.Core.Cards;
+﻿using MTG.Cards;
+using MTG.Core.Cards;
 using MTG.Core.Helper;
+using MTG.Core.Parsers;
 using MTG.DB;
 using MTG.Scryfall._Getter;
 using MTG.Scryfall.Helper;
@@ -10,11 +12,21 @@ public class CardCreator
 {
     private readonly ScryfallCardConverter _converter;
 
-    public CardCreator() : this(new ScryfallCardConverter()) { }
-
-    public CardCreator(ScryfallCardConverter converter)
+    private CardCreator(ScryfallCardConverter converter)
     {
         _converter = converter;
+    }
+
+    public static Result<CardCreator> Create()
+    {
+        var manaParser = new ManaSymbolParser();
+        var definitions = CardDefinitions.GetAll();
+
+        var converterResult = ScryfallCardConverter.Create(manaParser, definitions);
+        if (converterResult.IsFailure)
+            return converterResult.ToFailure<CardCreator>();
+
+        return Result<CardCreator>.Success(new CardCreator(converterResult.Value));
     }
 
     public async Task<Result<ICard>> GetByExactName(string name) => await GetByExactName(new CardRef() { Name = name });

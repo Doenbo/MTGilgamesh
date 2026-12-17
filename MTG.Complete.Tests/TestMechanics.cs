@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
 using MTG.Core.Abilities;
 using MTG.Core.Cards;
-using MTG.Core.Components.OracleText;
+using MTG.Core.Components.Logic;
 using MTG.Core.Enums;
 using MTG.Core.Tests.Dummy;
 using MTG.Core.Types;

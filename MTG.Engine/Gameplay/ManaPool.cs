@@ -64,16 +64,11 @@ public class ManaPool
         _mana.Clear();
     }
 
-    public Result<ManaPool> Clone()
+    public ManaPool Clone()
     {
         var copy = new ManaPool();
-        foreach (var mu in _mana.ToList())
-        {
-            var nu = mu.Clone();
-            if (nu.IsFailure) return nu.ToFailure<ManaPool>();
-            copy.AddMana(nu.Value);
-        }
-        return Result<ManaPool>.Success(copy);
+        copy.AddMana(_mana);
+        return copy;
     }
 
     public string ToStringConsole() =>

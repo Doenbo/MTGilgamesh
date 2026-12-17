@@ -3,7 +3,7 @@ using MTG.Core.Cards;
 using MTG.Core.Components;
 using MTG.Core.Enums;
 using MTG.Core.Helper;
-using MTG.Core.OracleTextParsers;
+using MTG.Core.Parsers;
 using MTG.Core.Properties;
 
 namespace MTG.Core.Tests.Dummy;
@@ -82,15 +82,6 @@ public static class PresetCardLogic
             return colorResult.ToFailure<CardFaceCreationArgs>();
 
         var components = new List<ICardComponent> { creatureResult.Value, colorResult.Value };
-
-        if (!string.IsNullOrWhiteSpace(oracleText))
-        {
-            var parseResult = new OracleTextParser().Parse(oracleText, new CardContext(name));
-            if (parseResult.IsFailure)
-                return parseResult.ToFailure<CardFaceCreationArgs>();
-
-            components.AddRange(parseResult.Value);
-        }
 
         return Result<CardFaceCreationArgs>.Success(new CardFaceCreationArgs
         {

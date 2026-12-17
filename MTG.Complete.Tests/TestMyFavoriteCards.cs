@@ -3,7 +3,7 @@ using MTG.Complete.Tests.Extensions;
 using MTG.Core.Abilities;
 using MTG.Core.Cards;
 using MTG.Core.Components;
-using MTG.Core.Components.OracleText;
+using MTG.Core.Components.Logic;
 using MTG.Core.Enums;
 using MTG.Core.Properties;
 using MTG.Core.Tests.Dummy;

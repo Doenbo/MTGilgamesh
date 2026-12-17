@@ -1,5 +1,7 @@
 ﻿using FluentAssertions;
+using MTG.Cards;
 using MTG.Core.Cards;
+using MTG.Core.Parsers;
 using MTG.Scryfall._Getter;
 
 namespace MTG.Creator.Tests;
@@ -14,7 +16,11 @@ public class ScryfallGetCardsNamedTests
         var sf = new ScryfallGetCardsNamed();
         var json = await sf.GetExact(cref);
         json.IsSuccess.Should().BeTrue();
-        var act = await new ScryfallCardConverter().Convert(json.Value);
+
+        var converterResult = ScryfallCardConverter.Create(new ManaSymbolParser(), CardDefinitions.GetAll());
+        converterResult.IsSuccess.Should().BeTrue();
+
+        var act = await converterResult.Value.Convert(json.Value);
         act.IsSuccess.Should().BeTrue();
         act.Value.Name.Should().Be(name);
     }

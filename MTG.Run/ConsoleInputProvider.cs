@@ -227,7 +227,7 @@ public class ConsoleInputProvider : IPlayerInputProvider
     private static Result<CardInstance> ChooseCardFromOwnBoard(GameContext context, CommanderPlayer player, CardType filter = CardType.None)
     {
         var sb = new StringBuilder();
-        sb.Append($"\n{context.PriorityPlayer.Name}, which card would you like to play from your board?\n");
+        sb.Append($"\n{context.PriorityPlayer.Name}, which card would you like to choose from your board?\n");
         var playerBoard = context.GetBoardOf(player, filter);
 
         if (!playerBoard.Any() && filter == CardType.None)

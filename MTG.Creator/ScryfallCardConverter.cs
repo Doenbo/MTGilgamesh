@@ -3,7 +3,7 @@ using MTG.Core.Cards;
 using MTG.Core.Components;
 using MTG.Core.Enums;
 using MTG.Core.Helper;
-using MTG.Core.OracleTextParsers;
+using MTG.Core.Parsers;
 using MTG.Core.Properties;
 using MTG.Scryfall.API.Cards;
 using MTG.Scryfall.Helper;
@@ -11,11 +11,41 @@ using System.Text.Json;
 
 namespace MTG.Creator;
 
-public class ScryfallCardConverter(IOracleTextParser oracleTextParser, IManaSymbolParser manaParser)
-    : IScryfallCardConverter
+public class ScryfallCardConverter : IScryfallCardConverter
 {
+    private readonly IManaSymbolParser _manaParser;
+    private readonly IReadOnlyDictionary<string, ICardDefinition> _definitionsByName;
 
-    public ScryfallCardConverter() : this(new OracleTextParser(), new ManaSymbolParser()) { }
+    private ScryfallCardConverter(
+        IManaSymbolParser manaParser,
+        IReadOnlyDictionary<string, ICardDefinition> definitionsByName)
+    {
+        _manaParser = manaParser;
+        _definitionsByName = definitionsByName;
+    }
+
+    public static Result<ScryfallCardConverter> Create(
+        IManaSymbolParser manaParser,
+        IEnumerable<ICardDefinition> definitions)
+    {
+        if (manaParser is null)
+            return Result<ScryfallCardConverter>.Failure("ScryfallCardConverter creation failed: 'manaParser' cannot be null!");
+
+        if (definitions is null)
+            return Result<ScryfallCardConverter>.Failure("ScryfallCardConverter creation failed: 'definitions' cannot be null!");
+
+        var dict = new Dictionary<string, ICardDefinition>(StringComparer.OrdinalIgnoreCase);
+        foreach (var definition in definitions)
+        {
+            if (definition is null)
+                return Result<ScryfallCardConverter>.Failure("Card definition entry cannot be null!");
+
+            if (!dict.TryAdd(definition.Name, definition))
+                return Result<ScryfallCardConverter>.Failure($"Duplicate card definition for '{definition.Name}'!");
+        }
+
+        return Result<ScryfallCardConverter>.Success(new ScryfallCardConverter(manaParser, dict));
+    }
 
     public async Task<Result<ICard>> DoubleConvert(JsonString json)
     {
@@ -55,34 +85,32 @@ public class ScryfallCardConverter(IOracleTextParser oracleTextParser, IManaSymb
     {
         var components = new List<ICardComponent>();
 
-        //TypeLine
+        // TypeLine
         var typelineres = TypeLine.Create(typeline);
         if (typelineres.IsFailure)
             return typelineres.ToFailure<ICardFace>();
 
-        //ManaCost
+        // ManaCost
         var manaCostComponent = ManaCostComponent.Create(manaCost);
         if (manaCostComponent.IsFailure)
             return manaCostComponent.ToFailure<ICardFace>();
 
         components.AddRange(manaCostComponent.Value);
 
-        //CMC
+        // CMC
         var cmcres = manaCostComponent.Value.GetCMC();
         if (cmcres.IsFailure)
             return cmcres.ToFailure<ICardFace>();
         if (cmc != -1 && cmc.IsNotEqualTo(cmcres.Value))
             return Result<ICardFace>.Failure($"CMCs do not match for the card {name}!");
 
-        //Color
-        var colorComponent = ColorComponent.Create(manaParser, colors, colorIndicator);
+        // Color
+        var colorComponent = ColorComponent.Create(_manaParser, colors, colorIndicator);
         if (colorComponent.IsFailure)
             return colorComponent.ToFailure<ICardFace>();
         components.AddRange(colorComponent.Value);
 
-        //Components
-
-        //Creature
+        // Type Components
         if (typelineres.Value.IsCreature())
         {
             var creature = CreatureComponent.Create(power, toughness);
@@ -92,7 +120,6 @@ public class ScryfallCardConverter(IOracleTextParser oracleTextParser, IManaSymb
             components.AddRange(creature.Value);
         }
 
-        //Battle
         if (typelineres.Value.IsBattle())
         {
             var battle = BattleComponent.Create(defense);
@@ -102,7 +129,6 @@ public class ScryfallCardConverter(IOracleTextParser oracleTextParser, IManaSymb
             components.AddRange(battle.Value);
         }
 
-        //Planeswalker
         if (typelineres.Value.IsPlaneswalker())
         {
             var planeswalker = PlaneswalkerComponent.Create(loyalty);
@@ -112,26 +138,20 @@ public class ScryfallCardConverter(IOracleTextParser oracleTextParser, IManaSymb
             components.AddRange(planeswalker.Value);
         }
 
-        // Oracle Text Parser
-        if (!string.IsNullOrWhiteSpace(oracleText))
+        // Logic Components
+        if (_definitionsByName.TryGetValue(name, out var definition))
         {
-            var parseResult = oracleTextParser.Parse(oracleText, new CardContext(name));
-
-            if (parseResult.IsFailure)
-                return parseResult.ToFailure<ICardFace>();
-
-            components.AddRange(parseResult.Value);
+            components.AddRange(definition.CreateComponents());
         }
 
         var args = new CardFaceCreationArgs
         {
             Name = name,
             TypeLine = typelineres.Value,
-            OracleText = oracleText ?? string.Empty, // TODO ?
+            OracleText = oracleText ?? string.Empty,
             Components = components,
         };
 
-        // Finally Create the CardFace
         var cardfaceres = CardFaceFactory.Create(args);
         if (cardfaceres.IsFailure)
             return cardfaceres.ToFailure<ICardFace>();
@@ -152,7 +172,7 @@ public class ScryfallCardConverter(IOracleTextParser oracleTextParser, IManaSymb
             {
                 //Components
                 if (!Enum.TryParse(Conversions.ToCamelCase(part.Component), out ComponentRole eComponent))
-                    return Result<ICard>.Failure($"Component: Could not parse {eComponent} to Component enum!");
+                    return Result<ICard>.Failure($"Component: Could not parse {part.Component} to Component enum!");
 
                 //for now, we only accept Tokens
                 if (eComponent != ComponentRole.Token)
@@ -194,7 +214,7 @@ public class ScryfallCardConverter(IOracleTextParser oracleTextParser, IManaSymb
         }
 
         //Color
-        var identityResult = manaParser.ParseColorStrings(dto.ColorIdentity);
+        var identityResult = _manaParser.ParseColorStrings(dto.ColorIdentity);
         if (identityResult.IsFailure)
             return identityResult.ToFailure<ICard>();
 

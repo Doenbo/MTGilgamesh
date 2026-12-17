@@ -1,6 +1,6 @@
 ﻿using MTG.Core.Enums;
 using MTG.Core.Helper;
-using MTG.Core.OracleTextParsers;
+using MTG.Core.Parsers;
 
 namespace MTG.Core.Components;
 

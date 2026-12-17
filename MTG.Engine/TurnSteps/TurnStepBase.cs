@@ -1,5 +1,5 @@
 using MTG.Core.Components;
-using MTG.Core.Components.OracleText;
+using MTG.Core.Components.Logic;
 using MTG.Core.Enums;
 using MTG.Engine.Cheating;
 using MTG.Engine.Enums;
