@@ -2,6 +2,8 @@
 using MTG.Engine.Enums;
 using MTG.Engine.Events;
 using MTG.Engine.Gameplay;
+using System.Text;
+using ENV = System.Environment;
 
 namespace MTG.Run;
 
@@ -9,10 +11,16 @@ public class ConsoleGameDisplay : IGameDisplay
 {
     public bool IsLoggingErrors { get; set; } = true;
 
-    private void WriteColoredLine(string message, ConsoleColor cc)
+    private void WriteColoredLine(string message, ConsoleColor cc, bool newline = false)
     {
+        var sb = new StringBuilder();
+
+        if (newline) sb.Append($"{ENV.NewLine}");
+        sb.Append(message);
+        if (newline) sb.Append($"{ENV.NewLine}");
+
         Console.ForegroundColor = cc;
-        Console.WriteLine(message);
+        Console.WriteLine(sb);
         Console.ResetColor();
     }
 
@@ -32,11 +40,11 @@ public class ConsoleGameDisplay : IGameDisplay
         switch (gameEvent)
         {
             case StepTransitionEvent step:
-                WriteColoredLine($"\n=== {step.Description} ===", ConsoleColor.Yellow);
+                WriteColoredLine($"=== {step.Description} ===", ConsoleColor.Yellow, true);
                 break;
 
             case SpellCastEvent spell:
-                WriteColoredLine($"[CAST] {spell.PlayerName} played {spell.SpellName}", ConsoleColor.Cyan);
+                WriteColoredLine($"[CAST] {spell.PlayerName} played {spell.SpellName}", ConsoleColor.Green);
                 break;
 
             case DamageDealtEvent damage:
@@ -56,7 +64,7 @@ public class ConsoleGameDisplay : IGameDisplay
 
     public void RenderManaPool(GameContext context)
     {
-        WriteColoredLine($"{context.ToConsoleManaPool()}", ConsoleColor.White);
+        WriteColoredLine($"{context.ToConsoleManaPool()}", ConsoleColor.Cyan, true);
     }
 
     public void RenderStack(GameContext context)

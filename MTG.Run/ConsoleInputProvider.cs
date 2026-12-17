@@ -43,7 +43,8 @@ public class ConsoleInputProvider : IPlayerInputProvider
                 $"{(player.HasCheat(Cheats.CanSeeOtherPlayersStuff) ? CIS.s_cheat + " | " : "")}" +
                 $"{CIS.f_endph}");
 
-            var input = Console.ReadLine(); //TODO? via other class?
+            //var input = Console.ReadLine(); //TODO? via other class?
+            var input = new ConsoleInputReader().ReadLine(context);
 
             if (TryHandleMiscCommand(context, input))
                 continue;
